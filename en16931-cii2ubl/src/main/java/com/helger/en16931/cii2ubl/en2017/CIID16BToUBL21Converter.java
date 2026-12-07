@@ -61,12 +61,43 @@ public class CIID16BToUBL21Converter extends AbstractCIIToUBL2017Converter <CIID
   /** cbc:UBLVersionID - the UBL version this EN 16931 edition prescribes */
   private static final String UBL_VERSION = EEN16931Edition.EN2017.getUBLSyntaxVersion ();
 
+  /** Item attribute name used for a CII BatchID, which has no business term of its own */
+  private static final String ITEM_ATTRIBUTE_NAME_BATCH_ID = "BatchID";
+
   public CIID16BToUBL21Converter ()
   {}
 
   private static oasis.names.specification.ubl.schema.xsd.commonbasiccomponents_21.@Nullable IDType _copyID (@Nullable final IDType aCIIID)
   {
     return copyID (aCIIID, new oasis.names.specification.ubl.schema.xsd.commonbasiccomponents_21.IDType ());
+  }
+
+  /**
+   * Map a CII batch identifier to a UBL item attribute. The Factur-X/ZUGFeRD EXTENDED profile
+   * defines <code>ram:SpecifiedTradeProduct/ram:BatchID</code> (BT-X-534) and
+   * <code>ram:IndividualTradeProductInstance/ram:BatchID</code> (BT-X-306), but EN 16931 has no
+   * business term for a batch. Using BT-160/BT-161 keeps the information without breaking the UBL
+   * validation.
+   *
+   * @param aLineProduct
+   *        The CII product. May not be <code>null</code>.
+   * @param aUBLItem
+   *        The UBL item to add the attributes to. May not be <code>null</code>.
+   */
+  private static void _addBatchIDItemAttributes (@NonNull final TradeProductType aLineProduct,
+                                                 @NonNull final ItemType aUBLItem)
+  {
+    for (final TradeProductInstanceType aInstance : aLineProduct.getIndividualTradeProductInstance ())
+    {
+      final IDType aBatchID = aInstance.getBatchID ();
+      if (aBatchID != null && StringHelper.isNotEmpty (aBatchID.getValue ()))
+      {
+        final ItemPropertyType aUBLAdditionalItem = new ItemPropertyType ();
+        aUBLAdditionalItem.setName (new NameType (ITEM_ATTRIBUTE_NAME_BATCH_ID));
+        aUBLAdditionalItem.setValue (aBatchID.getValue ());
+        aUBLItem.addAdditionalItemProperty (aUBLAdditionalItem);
+      }
+    }
   }
 
   // BG-1: BT-21 Invoice note subject code + BT-22 Invoice note
@@ -1498,6 +1529,8 @@ public class CIID16BToUBL21Converter extends AbstractCIIToUBL2017Converter <CIID
             if (aUBLAdditionalItem.getName () != null)
               aUBLItem.addAdditionalItemProperty (aUBLAdditionalItem);
           }
+
+        _addBatchIDItemAttributes (aLineProduct, aUBLItem);
       }
 
       final PriceType aUBLPrice = new PriceType ();
@@ -2449,6 +2482,8 @@ public class CIID16BToUBL21Converter extends AbstractCIIToUBL2017Converter <CIID
             if (aUBLAdditionalItem.getName () != null)
               aUBLItem.addAdditionalItemProperty (aUBLAdditionalItem);
           }
+
+        _addBatchIDItemAttributes (aLineProduct, aUBLItem);
       }
 
       final PriceType aUBLPrice = new PriceType ();

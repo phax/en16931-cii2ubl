@@ -131,6 +131,8 @@ CII to UBL Converter for EN 16931 invoices
 # News and noteworthy
 
 v4.0.4 - work in progress
+* Factur-X/ZUGFeRD EXTENDED invoices with `ram:SpecifiedTradeProduct/ram:BatchID` (BT-X-534) can now be converted.
+  CII D16B only allows `ram:IndividualTradeProductInstance/ram:BatchID`, so the element is moved to that location before schema validation and mapped to a UBL item attribute (BT-160/BT-161) named `BatchID`.
 * Updated to ph-commons 12.7.1, ph-ubl 10.3.0 and ph-cii 4.1.4
 * The parent POM now imports the new BOMs of ph-commons, ph-ubl and ph-cii instead of their parent POMs
 * The parent POM now imports the BOM of the JAXB runtime (`org.glassfish.jaxb:jaxb-bom`)
