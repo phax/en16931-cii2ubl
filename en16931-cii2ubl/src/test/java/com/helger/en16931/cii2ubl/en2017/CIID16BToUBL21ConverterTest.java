@@ -44,6 +44,7 @@ import com.helger.phive.api.validity.IValidityDeterminator;
 import com.helger.phive.xml.source.ValidationSourceXML;
 import com.helger.ubl21.UBL21Marshaller;
 
+import oasis.names.specification.ubl.schema.xsd.commonaggregatecomponents_21.ItemType;
 import oasis.names.specification.ubl.schema.xsd.commonaggregatecomponents_21.PaymentMeansType;
 import oasis.names.specification.ubl.schema.xsd.creditnote_21.CreditNoteType;
 import oasis.names.specification.ubl.schema.xsd.invoice_21.InvoiceType;
@@ -181,5 +182,24 @@ public final class CIID16BToUBL21ConverterTest
     aPM = aUBL.getPaymentMeansAtIndex (0);
     assertEquals ("1", aPM.getPaymentMeansCodeValue ());
     assertNull (aPM.getPayeeFinancialAccount ());
+  }
+
+  @Test
+  public void testFacturXExtendedBatchID ()
+  {
+    // Factur-X EXTENDED allows ram:SpecifiedTradeProduct/ram:BatchID, which is not part of the CII
+    // D16B schema. It must be parsed without error and mapped to an item attribute.
+    final File aFile = new File (MockSettings.getBaseDir (), "issues/facturx-extended-batchid.xml");
+    final ErrorList aErrorList = new ErrorList ();
+    final Serializable aInvoice = new CIID16BToUBL21Converter ().convertCIItoUBL (aFile, aErrorList);
+    assertNotNull (aInvoice);
+    assertTrue (aErrorList.toString (), aErrorList.containsNoError ());
+
+    final InvoiceType aUBLInvoice = (InvoiceType) aInvoice;
+    final ItemType aUBLItem = aUBLInvoice.getInvoiceLineAtIndex (0).getItem ();
+    assertEquals (2, aUBLItem.getAdditionalItemPropertyCount ());
+    assertEquals ("BatchID", aUBLItem.getAdditionalItemPropertyAtIndex (0).getName ().getValue ());
+    assertEquals ("LOT-2026-001", aUBLItem.getAdditionalItemPropertyAtIndex (0).getValue ().getValue ());
+    assertEquals ("LOT-2026-002", aUBLItem.getAdditionalItemPropertyAtIndex (1).getValue ().getValue ());
   }
 }

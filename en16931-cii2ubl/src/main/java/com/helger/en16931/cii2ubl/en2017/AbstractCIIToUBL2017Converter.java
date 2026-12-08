@@ -18,11 +18,28 @@
 package com.helger.en16931.cii2ubl.en2017;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
 import java.io.Serializable;
 import java.time.LocalDate;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import java.util.Set;
+
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
+import javax.xml.stream.XMLStreamReader;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
 
 import com.helger.base.state.ETriState;
 import com.helger.base.string.StringHelper;
@@ -60,8 +77,169 @@ import un.unece.uncefact.data.standard.unqualifieddatatype._100.TextType;
 public abstract class AbstractCIIToUBL2017Converter <IMPLTYPE extends AbstractCIIToUBL2017Converter <IMPLTYPE>> extends
                                                     AbstractCIIToUBLConverterBase <IMPLTYPE>
 {
+  /**
+   * CII namespace of the D16B aggregate components.
+   */
+  private static final String NS_RAM = "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100";
+
+  private static final String ELEMENT_BATCH_ID = "BatchID";
+  private static final String ELEMENT_INDIVIDUAL_TRADE_PRODUCT_INSTANCE = "IndividualTradeProductInstance";
+  private static final String ELEMENT_SPECIFIED_TRADE_PRODUCT = "SpecifiedTradeProduct";
+
+  /**
+   * The elements of the D16B <code>TradeProductType</code> that follow
+   * <code>IndividualTradeProductInstance</code>. A relocated <code>BatchID</code> must be inserted
+   * before the first of them to remain schema valid.
+   */
+  private static final Set <String> ELEMENTS_AFTER_INDIVIDUAL_TRADE_PRODUCT_INSTANCE = Set.of ("CertificationEvidenceReferenceReferencedDocument",
+                                                                                               "InspectionReferenceReferencedDocument",
+                                                                                               "OriginTradeCountry",
+                                                                                               "LinearSpatialDimension",
+                                                                                               "MinimumLinearSpatialDimension",
+                                                                                               "MaximumLinearSpatialDimension",
+                                                                                               "ManufacturerTradeParty",
+                                                                                               "PresentationSpecifiedBinaryFile",
+                                                                                               "MSDSReferenceReferencedDocument",
+                                                                                               "AdditionalReferenceReferencedDocument",
+                                                                                               "LegalRightsOwnerTradeParty",
+                                                                                               "BrandOwnerTradeParty",
+                                                                                               "IncludedReferencedProduct",
+                                                                                               "InformationNote");
+
   protected AbstractCIIToUBL2017Converter ()
   {}
+
+  /**
+   * Check whether the source document contains a <code>ram:BatchID</code> directly below
+   * <code>ram:SpecifiedTradeProduct</code>. This is allowed by the Factur-X/ZUGFeRD EXTENDED profile
+   * (BT-X-534) but not by the EN 16931 CII D16B schema, where the only valid location is
+   * <code>ram:IndividualTradeProductInstance/ram:BatchID</code>.
+   *
+   * @param aFile
+   *        The source file. May not be <code>null</code>.
+   * @return <code>true</code> if at least one such element is present, <code>false</code>
+   *         otherwise.
+   */
+  private static boolean _hasDirectTradeProductBatchID (@NonNull final File aFile)
+  {
+    try (final InputStream aIS = new FileInputStream (aFile))
+    {
+      final XMLInputFactory aFactory = XMLInputFactory.newFactory ();
+      aFactory.setProperty (XMLInputFactory.SUPPORT_DTD, Boolean.FALSE);
+      aFactory.setProperty (XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, Boolean.FALSE);
+
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (aIS);
+      try
+      {
+        final Deque <String> aElementStack = new ArrayDeque <> ();
+        while (aReader.hasNext ())
+        {
+          final int nEvent = aReader.next ();
+          if (nEvent == XMLStreamConstants.START_ELEMENT)
+          {
+            if (ELEMENT_BATCH_ID.equals (aReader.getLocalName ()) &&
+                ELEMENT_SPECIFIED_TRADE_PRODUCT.equals (aElementStack.peek ()))
+              return true;
+            aElementStack.push (aReader.getLocalName ());
+          }
+          else
+            if (nEvent == XMLStreamConstants.END_ELEMENT)
+              aElementStack.pop ();
+        }
+      }
+      finally
+      {
+        aReader.close ();
+      }
+    }
+    catch (final Exception ex)
+    {
+      // Leave error reporting to the regular JAXB reader
+    }
+    return false;
+  }
+
+  /**
+   * Parse the source document for normalization. DTDs and external entities are disabled on
+   * purpose.
+   *
+   * @param aFile
+   *        The source file. May not be <code>null</code>.
+   * @param aErrorList
+   *        The error list to fill. May not be <code>null</code>.
+   * @return The parsed document or <code>null</code> in case of error.
+   */
+  @Nullable
+  private static Document _parseForNormalization (@NonNull final File aFile, @NonNull final ErrorList aErrorList)
+  {
+    try
+    {
+      final DocumentBuilderFactory aFactory = DocumentBuilderFactory.newInstance ();
+      aFactory.setNamespaceAware (true);
+      aFactory.setXIncludeAware (false);
+      aFactory.setExpandEntityReferences (false);
+      aFactory.setFeature ("http://apache.org/xml/features/disallow-doctype-decl", true);
+      aFactory.setFeature ("http://xml.org/sax/features/external-general-entities", false);
+      aFactory.setFeature ("http://xml.org/sax/features/external-parameter-entities", false);
+
+      final DocumentBuilder aBuilder = aFactory.newDocumentBuilder ();
+      return aBuilder.parse (aFile);
+    }
+    catch (final Exception ex)
+    {
+      aErrorList.add (buildError (null, "Failed to read the CII XML for BatchID normalization: " + ex.getMessage ()));
+      return null;
+    }
+  }
+
+  /**
+   * Move every <code>ram:BatchID</code> that is a direct child of
+   * <code>ram:SpecifiedTradeProduct</code> into a new
+   * <code>ram:IndividualTradeProductInstance</code>, which is the schema valid location in CII
+   * D16B. The new instance is inserted at the correct position within the product element.
+   *
+   * @param aDoc
+   *        The document to modify. May not be <code>null</code>.
+   */
+  private static void _normalizeDirectTradeProductBatchIDs (@NonNull final Document aDoc)
+  {
+    final NodeList aBatchIDs = aDoc.getElementsByTagNameNS (NS_RAM, ELEMENT_BATCH_ID);
+    final List <Node> aDirectBatchIDs = new ArrayList <> ();
+    for (int i = 0; i < aBatchIDs.getLength (); i++)
+    {
+      final Node aBatchID = aBatchIDs.item (i);
+      final Node aParent = aBatchID.getParentNode ();
+      if (aParent != null &&
+          NS_RAM.equals (aParent.getNamespaceURI ()) &&
+          ELEMENT_SPECIFIED_TRADE_PRODUCT.equals (aParent.getLocalName ()))
+        aDirectBatchIDs.add (aBatchID);
+    }
+
+    for (final Node aBatchID : aDirectBatchIDs)
+    {
+      final Element aProduct = (Element) aBatchID.getParentNode ();
+      aProduct.removeChild (aBatchID);
+
+      final Element aInstance = aDoc.createElementNS (NS_RAM,
+                                                      "ram:" + ELEMENT_INDIVIDUAL_TRADE_PRODUCT_INSTANCE);
+      aInstance.appendChild (aBatchID);
+
+      Node aInsertBefore = null;
+      for (Node aChild = aProduct.getFirstChild (); aChild != null; aChild = aChild.getNextSibling ())
+        if (aChild.getNodeType () == Node.ELEMENT_NODE &&
+            NS_RAM.equals (aChild.getNamespaceURI ()) &&
+            ELEMENTS_AFTER_INDIVIDUAL_TRADE_PRODUCT_INSTANCE.contains (aChild.getLocalName ()))
+        {
+          aInsertBefore = aChild;
+          break;
+        }
+
+      if (aInsertBefore != null)
+        aProduct.insertBefore (aInstance, aInsertBefore);
+      else
+        aProduct.appendChild (aInstance);
+    }
+  }
 
   @Nullable
   protected static LocalDate parseDate (final un.unece.uncefact.data.standard.unqualifieddatatype._100.DateTimeType.@Nullable DateTimeString aDateObj,
@@ -261,8 +439,23 @@ public abstract class AbstractCIIToUBL2017Converter <IMPLTYPE extends AbstractCI
   public Serializable convertCIItoUBL (@NonNull final File aFile, @NonNull final ErrorList aErrorList)
   {
     // Parse XML and convert to domain model
-    final CrossIndustryInvoiceType aCIIInvoice = new CIID16BCrossIndustryInvoiceTypeMarshaller ().setValidationEventHandler (new WrappedCollectingValidationEventHandler (aErrorList))
-                                                                                                 .read (aFile);
+    final var aMarshaller = new CIID16BCrossIndustryInvoiceTypeMarshaller ().setValidationEventHandler (new WrappedCollectingValidationEventHandler (aErrorList));
+    CrossIndustryInvoiceType aCIIInvoice;
+
+    if (_hasDirectTradeProductBatchID (aFile))
+    {
+      // Factur-X/ZUGFeRD EXTENDED allows ram:BatchID directly below ram:SpecifiedTradeProduct,
+      // but CII D16B only knows it below ram:IndividualTradeProductInstance. Normalize the
+      // document before schema validation so no information is lost.
+      final Document aDoc = _parseForNormalization (aFile, aErrorList);
+      if (aDoc == null)
+        return null;
+      _normalizeDirectTradeProductBatchIDs (aDoc);
+      aCIIInvoice = aMarshaller.read (aDoc);
+    }
+    else
+      aCIIInvoice = aMarshaller.read (aFile);
+
     if (aCIIInvoice == null)
       return null;
 

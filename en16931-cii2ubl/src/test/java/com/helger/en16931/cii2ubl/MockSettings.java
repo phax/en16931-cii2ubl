@@ -54,7 +54,8 @@ public final class MockSettings
                                                        "issue28.xml",
                                                        "issue34.xml",
                                                        "issue47.xml",
-                                                       "issue1121.xml" };
+                                                       "issue1121.xml",
+                                                       "facturx-extended-batchid.xml" };
   private static final String [] TEST_FILES_XRECHNUNG = { "01.01_comprehensive_test_uncefact.xml" };
   private static final String [] TEST_FILES_XRECHNUNG_122 = { "01.01a-INVOICE_uncefact.xml",
                                                               "01.02a-INVOICE_uncefact.xml",
