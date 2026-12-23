@@ -22,10 +22,12 @@ import static com.helger.en16931.cii2ubl.en2026.MockD25ASettings.assertXPath;
 import static com.helger.en16931.cii2ubl.en2026.MockD25ASettings.assertXPathCount;
 import static com.helger.en16931.cii2ubl.en2026.MockD25ASettings.convertAndValidate;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
+import java.math.BigDecimal;
 
 import org.junit.Test;
 import org.w3c.dom.Document;
@@ -36,6 +38,7 @@ import com.helger.diagnostics.error.list.ErrorList;
 import com.helger.en16931.basics.codelist.EN16931CodeLists;
 import com.helger.ubl25.UBL25Marshaller;
 
+import oasis.names.specification.ubl.schema.xsd.creditnote_25.CreditNoteType;
 import oasis.names.specification.ubl.schema.xsd.invoice_25.InvoiceType;
 import un.unece.uncefact.data.standard.cii.d25a.CrossIndustryInvoiceType;
 import un.unece.uncefact.data.standard.cii.d25a.udt.IDType;
@@ -85,6 +88,42 @@ public final class CIID25AToUBL25ConverterTest
     assertXPath (aInv,
                  "cac:AccountingSupplierParty/cac:Party/cac:PartyIdentification/cbc:ID[@schemeID='SEPA']",
                  "SEPA-CRED-1");
+  }
+
+  @Test
+  public void testVATBreakdownIfAccountingCurrencyTotalIsFirst ()
+  {
+    final CrossIndustryInvoiceType aCII = new CIID25ACrossIndustryInvoiceTypeMarshaller ().read (new File (MockD25ASettings.BASE_TEST_DIR +
+                                                                                                           "d25a-minimal-invoice.xml"));
+    assertNotNull (aCII);
+    final var aSettlement = aCII.getSupplyChainTradeTransaction ().getApplicableHeaderTradeSettlement ();
+    assertEquals ("EUR", aSettlement.getInvoiceCurrencyCodeValue ());
+
+    // BT-111 before BT-110
+    aSettlement.setTaxCurrencyCode ("GBP");
+    final var aBT111 = aSettlement.getSpecifiedTradeSettlementHeaderMonetarySummation ()
+                                  .getTaxTotalAmountAtIndex (0)
+                                  .clone ();
+    aBT111.setCurrencyID ("GBP");
+    aBT111.setValue (new BigDecimal ("19.05"));
+    aSettlement.getSpecifiedTradeSettlementHeaderMonetarySummation ().getTaxTotalAmount ().add (0, aBT111);
+
+    final ErrorList aErrorList = new ErrorList ();
+    final InvoiceType aInvoice = new CIID25AToUBL25Converter ().convertToInvoice (aCII, aErrorList);
+    assertNotNull (aInvoice);
+    final CreditNoteType aCreditNote = new CIID25AToUBL25Converter ().convertToCreditNote (aCII, aErrorList);
+    assertNotNull (aCreditNote);
+    assertTrue (aErrorList.toString (), aErrorList.containsNoError ());
+
+    for (final Element aRoot : new Element [] { UBL25Marshaller.invoice ().getAsDocument (aInvoice).getDocumentElement (),
+                                                UBL25Marshaller.creditNote ()
+                                                               .getAsDocument (aCreditNote)
+                                                               .getDocumentElement () })
+    {
+      assertXPathCount (aRoot, "cac:TaxTotal", 2);
+      assertNoXPath (aRoot, "cac:TaxTotal[cbc:TaxAmount/@currencyID='GBP']/cac:TaxSubtotal");
+      assertXPathCount (aRoot, "cac:TaxTotal[cbc:TaxAmount/@currencyID='EUR']/cac:TaxSubtotal", 1);
+    }
   }
 
   /**

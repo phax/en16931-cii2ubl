@@ -133,6 +133,7 @@ CII to UBL Converter for EN 16931 invoices
 v4.0.4 - work in progress
 * Requires at least ph-commons 12.9.2
 * Updated to ph-commons 12.9.2, ph-ubl 10.3.0 and ph-cii 4.1.4
+* Fixed the VAT breakdown (BG-23) being added to BT-111 instead of BT-110, if the CII document contains the total in the VAT accounting currency first
 * The parent POM now imports the new BOMs of ph-commons, ph-ubl and ph-cii instead of their parent POMs
 * The parent POM now imports the BOM of the JAXB runtime (`org.glassfish.jaxb:jaxb-bom`)
 * `CIIToUBLVersion` now reads the version via `BuildVersionInfo` from ph-commons 12.9.2

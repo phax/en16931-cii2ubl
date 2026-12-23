@@ -24,15 +24,19 @@ import static org.junit.Assert.assertTrue;
 
 import java.io.File;
 import java.io.Serializable;
+import java.math.BigDecimal;
+import java.util.List;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.junit.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.w3c.dom.Document;
 
 import com.helger.cii.d16b.CIID16BCrossIndustryInvoiceTypeMarshaller;
 import com.helger.diagnostics.error.list.ErrorList;
+import com.helger.diver.api.coord.DVRCoordinate;
 import com.helger.en16931.cii2ubl.MockSettings;
 import com.helger.io.file.FilenameHelper;
 import com.helger.io.resource.FileSystemResource;
@@ -45,6 +49,7 @@ import com.helger.phive.xml.source.ValidationSourceXML;
 import com.helger.ubl21.UBL21Marshaller;
 
 import oasis.names.specification.ubl.schema.xsd.commonaggregatecomponents_21.PaymentMeansType;
+import oasis.names.specification.ubl.schema.xsd.commonaggregatecomponents_21.TaxTotalType;
 import oasis.names.specification.ubl.schema.xsd.creditnote_21.CreditNoteType;
 import oasis.names.specification.ubl.schema.xsd.invoice_21.InvoiceType;
 import un.unece.uncefact.data.standard.crossindustryinvoice._100.CrossIndustryInvoiceType;
@@ -117,6 +122,59 @@ public final class CIID16BToUBL21ConverterTest
         assertTrue ("Errors: " + aResult.getErrorList ().toString (), aResult.getErrorList ().isEmpty ());
       }
     }
+  }
+
+  private static void _checkVATBreakdownInDocumentCurrency (@NonNull final List <TaxTotalType> aTaxTotals,
+                                                            @NonNull final Document aDoc,
+                                                            @NonNull final DVRCoordinate aVESID)
+  {
+    // The order of the source is kept, but only BT-110 has the VAT breakdown
+    assertEquals (2, aTaxTotals.size ());
+    assertEquals ("GBP", aTaxTotals.get (0).getTaxAmount ().getCurrencyID ());
+    assertEquals (0, aTaxTotals.get (0).getTaxSubtotalCount ());
+    assertEquals ("EUR", aTaxTotals.get (1).getTaxAmount ().getCurrencyID ());
+    assertEquals (1, aTaxTotals.get (1).getTaxSubtotalCount ());
+
+    // Otherwise BR-CO-14 fails
+    for (final ValidationResult aResult : ValidationExecutionManager.executeValidation (IValidityDeterminator.createDefault (),
+                                                                                        MockSettings.VES_REGISTRY.getOfID (aVESID),
+                                                                                        ValidationSourceXML.create ("test",
+                                                                                                                    aDoc)))
+      assertTrue (aResult.getErrorList ().toString (), aResult.getErrorList ().containsNoError ());
+  }
+
+  @Test
+  public void testVATBreakdownIfAccountingCurrencyTotalIsFirst ()
+  {
+    final CrossIndustryInvoiceType aCII = new CIID16BCrossIndustryInvoiceTypeMarshaller ().read (new File ("src/test/resources/external/cii/xrechnung/3.0.2/01.01a-INVOICE_uncefact.xml"));
+    assertNotNull (aCII);
+    final HeaderTradeSettlementType aSettlement = aCII.getSupplyChainTradeTransaction ()
+                                                      .getApplicableHeaderTradeSettlement ();
+
+    // BT-111 before BT-110
+    aSettlement.setTaxCurrencyCode ("GBP");
+    final var aBT111 = aSettlement.getSpecifiedTradeSettlementHeaderMonetarySummation ()
+                                  .getTaxTotalAmountAtIndex (0)
+                                  .clone ();
+    aBT111.setCurrencyID ("GBP");
+    aBT111.setValue (new BigDecimal ("19.05"));
+    aSettlement.getSpecifiedTradeSettlementHeaderMonetarySummation ().getTaxTotalAmount ().add (0, aBT111);
+
+    final ErrorList aErrorList = new ErrorList ();
+    final InvoiceType aInvoice = new CIID16BToUBL21Converter ().convertToInvoice (aCII, aErrorList);
+    assertNotNull (aInvoice);
+    assertTrue (aErrorList.toString (), aErrorList.isEmpty ());
+    _checkVATBreakdownInDocumentCurrency (aInvoice.getTaxTotal (),
+                                          UBL21Marshaller.invoice ().getAsDocument (aInvoice),
+                                          MockSettings.VID_INVOICE);
+
+    aCII.getExchangedDocument ().setTypeCode ("381");
+    final CreditNoteType aCreditNote = new CIID16BToUBL21Converter ().convertToCreditNote (aCII, aErrorList);
+    assertNotNull (aCreditNote);
+    assertTrue (aErrorList.toString (), aErrorList.isEmpty ());
+    _checkVATBreakdownInDocumentCurrency (aCreditNote.getTaxTotal (),
+                                          UBL21Marshaller.creditNote ().getAsDocument (aCreditNote),
+                                          MockSettings.VID_CREDIT_NOTE);
   }
 
   @Nullable
