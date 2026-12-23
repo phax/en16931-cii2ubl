@@ -646,6 +646,13 @@ public class CIID16BToUBL21Converter extends AbstractCIIToUBL2017Converter <CIID
                                   "Failed to determine a supported Payment Means Type from code '" + sTypeCode + "'"));
   }
 
+  private static boolean _isInCurrency (@NonNull final TaxTotalType aUBLTaxTotal, @Nullable final String sCurrencyCode)
+  {
+    return sCurrencyCode != null &&
+           aUBLTaxTotal.getTaxAmount () != null &&
+           sCurrencyCode.equals (aUBLTaxTotal.getTaxAmount ().getCurrencyID ());
+  }
+
   @Nullable
   private OrderReferenceType _createUBLOrderRef (@Nullable final ReferencedDocumentType aBuyerOrderRef,
                                                  @Nullable final ReferencedDocumentType aSellerOrderRef)
@@ -1168,9 +1175,12 @@ public class CIID16BToUBL21Converter extends AbstractCIIToUBL2017Converter <CIID
           aUBLCurTaxTotal.setTaxAmount (copyAmount (aTaxTotalAmount, new TaxAmountType (), sDefaultCurrencyCode));
           aUBLInvoice.addTaxTotal (aUBLCurTaxTotal);
 
-          if (aUBLTaxTotal == null)
+          // The VAT breakdown belongs to BT-110, which is in the document currency (BT-5). CII does not
+          // define the order of BT-110 and BT-111. Fall back to the first one.
+          if (aUBLTaxTotal == null ||
+              (!_isInCurrency (aUBLTaxTotal, sDefaultCurrencyCode) &&
+               _isInCurrency (aUBLCurTaxTotal, sDefaultCurrencyCode)))
           {
-            // Use the first one
             aUBLTaxTotal = aUBLCurTaxTotal;
           }
         }
@@ -2120,9 +2130,12 @@ public class CIID16BToUBL21Converter extends AbstractCIIToUBL2017Converter <CIID
           aUBLCurTaxTotal.setTaxAmount (copyAmount (aTaxTotalAmount, new TaxAmountType (), sDefaultCurrencyCode));
           aUBLCreditNote.addTaxTotal (aUBLCurTaxTotal);
 
-          if (aUBLTaxTotal == null)
+          // The VAT breakdown belongs to BT-110, which is in the document currency (BT-5). CII does not
+          // define the order of BT-110 and BT-111. Fall back to the first one.
+          if (aUBLTaxTotal == null ||
+              (!_isInCurrency (aUBLTaxTotal, sDefaultCurrencyCode) &&
+               _isInCurrency (aUBLCurTaxTotal, sDefaultCurrencyCode)))
           {
-            // Use the first one
             aUBLTaxTotal = aUBLCurTaxTotal;
           }
         }
