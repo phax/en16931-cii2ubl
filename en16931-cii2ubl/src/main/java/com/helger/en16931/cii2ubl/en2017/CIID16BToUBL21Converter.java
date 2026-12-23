@@ -547,10 +547,13 @@ public class CIID16BToUBL21Converter extends AbstractCIIToUBL2017Converter <CIID
     }
 
     // BG-18 PAYMENT CARD INFORMATION
-    final boolean bIsBG18 = EN16931CodeLists.isPaymentMeansCodePaymentCard (sTypeCode);
+    // The card is taken for every payment means code (e.g. "54" Credit card and "55" Debit card), as
+    // long as it has an identifier - BT-87 is mandatory in BG-18
+    final TradeSettlementFinancialCardType aCard = aPaymentMeans.getApplicableTradeSettlementFinancialCard ();
+    final boolean bIsBG18 = EN16931CodeLists.isPaymentMeansCodePaymentCard (sTypeCode) ||
+                            (aCard != null && StringHelper.isNotEmpty (aCard.getIDValue ()));
     if (bIsBG18)
     {
-      final TradeSettlementFinancialCardType aCard = aPaymentMeans.getApplicableTradeSettlementFinancialCard ();
       if (aCard == null)
         aErrorList.add (buildWarn (null,
                                     "The element 'ApplicableTradeSettlementFinancialCard' is missing for Payment Card Information - skipping BG-18 in the UBL output"));

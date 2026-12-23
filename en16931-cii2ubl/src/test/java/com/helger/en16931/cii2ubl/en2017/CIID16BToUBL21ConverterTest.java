@@ -53,6 +53,8 @@ import un.unece.uncefact.data.standard.reusableaggregatebusinessinformationentit
 import un.unece.uncefact.data.standard.reusableaggregatebusinessinformationentity._100.HeaderTradeDeliveryType;
 import un.unece.uncefact.data.standard.reusableaggregatebusinessinformationentity._100.HeaderTradeSettlementType;
 import un.unece.uncefact.data.standard.reusableaggregatebusinessinformationentity._100.SupplyChainTradeTransactionType;
+import un.unece.uncefact.data.standard.reusableaggregatebusinessinformationentity._100.TradeSettlementFinancialCardType;
+import un.unece.uncefact.data.standard.reusableaggregatebusinessinformationentity._100.TradeSettlementPaymentMeansType;
 import un.unece.uncefact.data.standard.unqualifieddatatype._100.IDType;
 
 /**
@@ -181,5 +183,45 @@ public final class CIID16BToUBL21ConverterTest
     aPM = aUBL.getPaymentMeansAtIndex (0);
     assertEquals ("1", aPM.getPaymentMeansCodeValue ());
     assertNull (aPM.getPayeeFinancialAccount ());
+  }
+
+  @Test
+  public void testPaymentCardWithAllCardCodes ()
+  {
+    // 48 = Bank card, 54 = Credit card, 55 = Debit card - see XRechnung BR-DE-24-a
+    for (final String sCode : new String [] { "48", "54", "55" })
+    {
+      final CrossIndustryInvoiceType aCII = new CIID16BCrossIndustryInvoiceTypeMarshaller ().read (new File ("src/test/resources/external/cii/xrechnung/3.0.2/01.01a-INVOICE_uncefact.xml"));
+      assertNotNull (aCII);
+      final TradeSettlementPaymentMeansType aCIIPM = aCII.getSupplyChainTradeTransaction ()
+                                                         .getApplicableHeaderTradeSettlement ()
+                                                         .getSpecifiedTradeSettlementPaymentMeansAtIndex (0);
+      aCIIPM.setTypeCode (sCode);
+      aCIIPM.setPayeePartyCreditorFinancialAccount (null);
+      aCIIPM.setPayeeSpecifiedCreditorFinancialInstitution (null);
+      final TradeSettlementFinancialCardType aCard = new TradeSettlementFinancialCardType ();
+      aCard.setID ("41234");
+      aCard.setCardholderName ("Card Holder");
+      aCIIPM.setApplicableTradeSettlementFinancialCard (aCard);
+
+      final ErrorList aErrorList = new ErrorList ();
+      final InvoiceType aUBL = new CIID16BToUBL21Converter ().convertToInvoice (aCII, aErrorList);
+      assertNotNull (aUBL);
+      assertTrue (aErrorList.toString (), aErrorList.isEmpty ());
+
+      final ValidationResultList aResultList = ValidationExecutionManager.executeValidation (IValidityDeterminator.createDefault (),
+                                                                                             MockSettings.VES_REGISTRY.getOfID (MockSettings.VID_INVOICE),
+                                                                                             ValidationSourceXML.create ("test",
+                                                                                                                         UBL21Marshaller.invoice ()
+                                                                                                                                        .getAsDocument (aUBL)));
+      for (final ValidationResult aResult : aResultList)
+        assertTrue (aResult.getErrorList ().toString (), aResult.getErrorList ().containsNoError ());
+
+      final PaymentMeansType aPM = aUBL.getPaymentMeansAtIndex (0);
+      assertEquals (sCode, aPM.getPaymentMeansCodeValue ());
+      assertNotNull (sCode, aPM.getCardAccount ());
+      assertEquals ("41234", aPM.getCardAccount ().getPrimaryAccountNumberIDValue ());
+      assertEquals ("Card Holder", aPM.getCardAccount ().getHolderNameValue ());
+    }
   }
 }
