@@ -38,6 +38,8 @@ import com.helger.ubl25.UBL25Marshaller;
 
 import oasis.names.specification.ubl.schema.xsd.invoice_25.InvoiceType;
 import un.unece.uncefact.data.standard.cii.d25a.CrossIndustryInvoiceType;
+import un.unece.uncefact.data.standard.cii.d25a.rabie.TradeSettlementFinancialCardType;
+import un.unece.uncefact.data.standard.cii.d25a.rabie.TradeSettlementPaymentMeansType;
 import un.unece.uncefact.data.standard.cii.d25a.udt.IDType;
 
 /**
@@ -770,5 +772,35 @@ public final class CIID25AToUBL25ConverterTest
     final Element aCN = convertAndValidate ("d25a-typecode81-creditnote.xml", false);
     assertXPath (aCN, "cbc:CreditNoteTypeCode", "81");
     assertNoXPath (aCN, "cbc:InvoiceTypeCode");
+  }
+
+  @Test
+  public void testPaymentCardWithAllCardCodes ()
+  {
+    // 48 = Bank card, 54 = Credit card, 55 = Debit card
+    for (final String sCode : new String [] { "48", "54", "55" })
+    {
+      final CrossIndustryInvoiceType aCII = new CIID25ACrossIndustryInvoiceTypeMarshaller ().read (new File (MockD25ASettings.BASE_TEST_DIR +
+                                                                                                             "d25a-minimal-invoice.xml"));
+      assertNotNull (aCII);
+      final TradeSettlementFinancialCardType aCard = new TradeSettlementFinancialCardType ();
+      aCard.setID ("41234");
+      final TradeSettlementPaymentMeansType aCIIPM = new TradeSettlementPaymentMeansType ();
+      aCIIPM.setTypeCode (sCode);
+      aCIIPM.setApplicableTradeSettlementFinancialCard (aCard);
+      aCII.getSupplyChainTradeTransaction ()
+          .getApplicableHeaderTradeSettlement ()
+          .addSpecifiedTradeSettlementPaymentMeans (aCIIPM);
+
+      final ErrorList aErrorList = new ErrorList ();
+      final InvoiceType aUBL = new CIID25AToUBL25Converter ().convertToInvoice (aCII, aErrorList);
+      assertNotNull (aUBL);
+      assertTrue (aErrorList.toString (), aErrorList.containsNoError ());
+
+      final Element aInv = UBL25Marshaller.invoice ().getAsDocument (aUBL).getDocumentElement ();
+      assertXPath (aInv,
+                   "cac:PaymentMeans[cbc:PaymentMeansCode='" + sCode + "']/cac:CardAccount/cbc:PrimaryAccountNumberID",
+                   "41234");
+    }
   }
 }
