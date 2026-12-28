@@ -61,9 +61,6 @@ public class CIID16BToUBL21Converter extends AbstractCIIToUBL2017Converter <CIID
   /** cbc:UBLVersionID - the UBL version this EN 16931 edition prescribes */
   private static final String UBL_VERSION = EEN16931Edition.EN2017.getUBLSyntaxVersion ();
 
-  /** BT-11 - the cbc:DocumentTypeCode of a project reference in a UBL 2.1 CreditNote */
-  private static final String PROJECT_REFERENCE_DOCUMENT_TYPE_CODE = "50";
-
   public CIID16BToUBL21Converter ()
   {}
 
@@ -1880,7 +1877,7 @@ public class CIID16BToUBL21Converter extends AbstractCIIToUBL2017Converter <CIID
         {
           final DocumentReferenceType aUBLDocRef = new DocumentReferenceType ();
           aUBLDocRef.setID (sID);
-          aUBLDocRef.setDocumentTypeCode (PROJECT_REFERENCE_DOCUMENT_TYPE_CODE);
+          aUBLDocRef.setDocumentTypeCode (EN16931CodeLists.DOCUMENT_TYPE_CODE_UBL21_CREDIT_NOTE_PROJECT_REFERENCE);
           aUBLCreditNote.addAdditionalDocumentReference (aUBLDocRef);
         }
       }

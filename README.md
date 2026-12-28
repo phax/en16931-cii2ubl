@@ -141,6 +141,8 @@ v4.0.4 - work in progress
 * Updated to en16931-basics 1.1.1
 * BG-18 (Payment card information) is now also mapped for the BT-81 codes `54` (Credit card) and `55` (Debit card), and not only for `48` - they were silently dropped before.
   A missing BG-18 for these codes now gives a warning, as for `48`
+* EN 16931:2026: a VAT breakdown (BG-23) repeated in the VAT accounting currency (BT-184 = BT-6) is now added to the tax total in that currency (BT-111) and no longer to BT-110, and its taxable amount (BT-116) now gets the currency of BT-184
+* Documented that BT-11 and BT-18 in an EN 16931:2017 credit note follow the EN 16931 validation artefacts and not FprCEN/TS 16931-3-2:2019
 
 v4.0.3 - 2026-10-21
 * A missing BG-18 (payment card information) for BT-81 `48` (payment card) is no longer a conversion error but only a warning.

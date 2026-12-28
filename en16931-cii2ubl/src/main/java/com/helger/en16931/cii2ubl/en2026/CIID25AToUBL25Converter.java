@@ -20,6 +20,7 @@ package com.helger.en16931.cii2ubl.en2026;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.function.Consumer;
 
 import org.jspecify.annotations.NonNull;
@@ -746,6 +747,23 @@ public class CIID25AToUBL25Converter extends AbstractCIIToUBL2026Converter <CIID
     return sCurrencyCode != null &&
            aUBLTaxTotal.getTaxAmount () != null &&
            sCurrencyCode.equals (aUBLTaxTotal.getTaxAmount ().getCurrencyID ());
+  }
+
+  /**
+   * BG-23 - find the tax total in the given currency. The fallback is checked first, so that a
+   * document with BT-5 = BT-6 keeps all subtotals together.
+   */
+  @NonNull
+  private static TaxTotalType _getTaxTotalInCurrency (@NonNull final List <TaxTotalType> aUBLTaxTotals,
+                                                      @Nullable final String sCurrencyCode,
+                                                      @NonNull final TaxTotalType aFallback)
+  {
+    if (_isInCurrency (aFallback, sCurrencyCode))
+      return aFallback;
+    for (final TaxTotalType aUBLTaxTotal : aUBLTaxTotals)
+      if (_isInCurrency (aUBLTaxTotal, sCurrencyCode))
+        return aUBLTaxTotal;
+    return aFallback;
   }
 
   @Nullable
@@ -1539,21 +1557,22 @@ public class CIID25AToUBL25Converter extends AbstractCIIToUBL2026Converter <CIID
       {
         final TaxSubtotalType aUBLTaxSubtotal = new TaxSubtotalType ();
 
+        // BT-184 VAT breakdown currency - new in EN 16931:2026. If present it takes precedence
+        // over the invoice currency for this breakdown.
+        final String sBreakdownCurrency = StringHelper.getNotEmpty (aTradeTax.getCurrencyCodeValue (),
+                                                                    sDefaultCurrencyCode);
+
         // BT-116 VAT category taxable amount + BT-116-1 its currency
         if (aTradeTax.hasBasisAmountEntries ())
         {
           aUBLTaxSubtotal.setTaxableAmount (copyAmount (aTradeTax.getBasisAmountAtIndex (0),
                                                         new TaxableAmountType (),
-                                                        sDefaultCurrencyCode));
+                                                        sBreakdownCurrency));
         }
 
         // BT-117 VAT category tax amount
         if (aTradeTax.hasCalculatedAmountEntries ())
         {
-          // BT-184 VAT breakdown currency - new in EN 16931:2026. If present it takes precedence
-          // over the invoice currency for this breakdown.
-          final String sBreakdownCurrency = StringHelper.getNotEmpty (aTradeTax.getCurrencyCodeValue (),
-                                                                      sDefaultCurrencyCode);
           aUBLTaxSubtotal.setTaxAmount (copyAmount (aTradeTax.getCalculatedAmountAtIndex (0),
                                                     new TaxAmountType (),
                                                     sBreakdownCurrency));
@@ -1585,7 +1604,9 @@ public class CIID25AToUBL25Converter extends AbstractCIIToUBL2026Converter <CIID
         aUBLTaxCategory.setTaxScheme (aUBLTaxScheme);
         aUBLTaxSubtotal.setTaxCategory (aUBLTaxCategory);
 
-        aUBLTaxTotal.addTaxSubtotal (aUBLTaxSubtotal);
+        // BG-23 may be repeated for the VAT accounting currency (BT-6). Each occurrence belongs to the
+        // tax total in its own currency, so that BR-CO-14 holds for BT-110 and BT-111 alike.
+        _getTaxTotalInCurrency (aUBLInvoice.getTaxTotal (), sBreakdownCurrency, aUBLTaxTotal).addTaxSubtotal (aUBLTaxSubtotal);
       }
     }
 
@@ -2765,21 +2786,22 @@ public class CIID25AToUBL25Converter extends AbstractCIIToUBL2026Converter <CIID
       {
         final TaxSubtotalType aUBLTaxSubtotal = new TaxSubtotalType ();
 
+        // BT-184 VAT breakdown currency - new in EN 16931:2026. If present it takes precedence
+        // over the invoice currency for this breakdown.
+        final String sBreakdownCurrency = StringHelper.getNotEmpty (aTradeTax.getCurrencyCodeValue (),
+                                                                    sDefaultCurrencyCode);
+
         // BT-116 VAT category taxable amount + BT-116-1 its currency
         if (aTradeTax.hasBasisAmountEntries ())
         {
           aUBLTaxSubtotal.setTaxableAmount (copyAmount (aTradeTax.getBasisAmountAtIndex (0),
                                                         new TaxableAmountType (),
-                                                        sDefaultCurrencyCode));
+                                                        sBreakdownCurrency));
         }
 
         // BT-117 VAT category tax amount
         if (aTradeTax.hasCalculatedAmountEntries ())
         {
-          // BT-184 VAT breakdown currency - new in EN 16931:2026. If present it takes precedence
-          // over the invoice currency for this breakdown.
-          final String sBreakdownCurrency = StringHelper.getNotEmpty (aTradeTax.getCurrencyCodeValue (),
-                                                                      sDefaultCurrencyCode);
           aUBLTaxSubtotal.setTaxAmount (copyAmount (aTradeTax.getCalculatedAmountAtIndex (0),
                                                     new TaxAmountType (),
                                                     sBreakdownCurrency));
@@ -2811,7 +2833,9 @@ public class CIID25AToUBL25Converter extends AbstractCIIToUBL2026Converter <CIID
         aUBLTaxCategory.setTaxScheme (aUBLTaxScheme);
         aUBLTaxSubtotal.setTaxCategory (aUBLTaxCategory);
 
-        aUBLTaxTotal.addTaxSubtotal (aUBLTaxSubtotal);
+        // BG-23 may be repeated for the VAT accounting currency (BT-6). Each occurrence belongs to the
+        // tax total in its own currency, so that BR-CO-14 holds for BT-110 and BT-111 alike.
+        _getTaxTotalInCurrency (aUBLCreditNote.getTaxTotal (), sBreakdownCurrency, aUBLTaxTotal).addTaxSubtotal (aUBLTaxSubtotal);
       }
     }
 

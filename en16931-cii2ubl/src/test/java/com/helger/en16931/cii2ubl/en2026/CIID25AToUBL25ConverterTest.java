@@ -41,8 +41,10 @@ import com.helger.ubl25.UBL25Marshaller;
 import oasis.names.specification.ubl.schema.xsd.creditnote_25.CreditNoteType;
 import oasis.names.specification.ubl.schema.xsd.invoice_25.InvoiceType;
 import un.unece.uncefact.data.standard.cii.d25a.CrossIndustryInvoiceType;
+import un.unece.uncefact.data.standard.cii.d25a.rabie.HeaderTradeSettlementType;
 import un.unece.uncefact.data.standard.cii.d25a.rabie.TradeSettlementFinancialCardType;
 import un.unece.uncefact.data.standard.cii.d25a.rabie.TradeSettlementPaymentMeansType;
+import un.unece.uncefact.data.standard.cii.d25a.rabie.TradeTaxType;
 import un.unece.uncefact.data.standard.cii.d25a.udt.IDType;
 
 /**
@@ -125,6 +127,57 @@ public final class CIID25AToUBL25ConverterTest
       assertXPathCount (aRoot, "cac:TaxTotal", 2);
       assertNoXPath (aRoot, "cac:TaxTotal[cbc:TaxAmount/@currencyID='GBP']/cac:TaxSubtotal");
       assertXPathCount (aRoot, "cac:TaxTotal[cbc:TaxAmount/@currencyID='EUR']/cac:TaxSubtotal", 1);
+    }
+  }
+
+  @Test
+  public void testVATBreakdownRepeatedForAccountingCurrency ()
+  {
+    final CrossIndustryInvoiceType aCII = new CIID25ACrossIndustryInvoiceTypeMarshaller ().read (new File (MockD25ASettings.BASE_TEST_DIR +
+                                                                                                           "d25a-minimal-invoice.xml"));
+    assertNotNull (aCII);
+    final HeaderTradeSettlementType aSettlement = aCII.getSupplyChainTradeTransaction ()
+                                                      .getApplicableHeaderTradeSettlement ();
+    assertEquals ("EUR", aSettlement.getInvoiceCurrencyCodeValue ());
+
+    // BT-6 and BT-111 before BT-110
+    aSettlement.setTaxCurrencyCode ("GBP");
+    final var aBT111 = aSettlement.getSpecifiedTradeSettlementHeaderMonetarySummation ()
+                                  .getTaxTotalAmountAtIndex (0)
+                                  .clone ();
+    aBT111.setCurrencyID ("GBP");
+    aBT111.setValue (new BigDecimal ("16.00"));
+    aSettlement.getSpecifiedTradeSettlementHeaderMonetarySummation ().getTaxTotalAmount ().add (0, aBT111);
+
+    // BG-23 repeated in the VAT accounting currency (BT-184)
+    final TradeTaxType aGBPBreakdown = aSettlement.getApplicableTradeTaxAtIndex (0).clone ();
+    aGBPBreakdown.setCurrencyCode ("GBP");
+    aGBPBreakdown.getCalculatedAmountAtIndex (0).setValue (new BigDecimal ("16.00"));
+    aGBPBreakdown.getBasisAmountAtIndex (0).setValue (new BigDecimal ("80.00"));
+    aSettlement.addApplicableTradeTax (aGBPBreakdown);
+
+    final ErrorList aErrorList = new ErrorList ();
+    final InvoiceType aInvoice = new CIID25AToUBL25Converter ().convertToInvoice (aCII, aErrorList);
+    assertNotNull (aInvoice);
+    final CreditNoteType aCreditNote = new CIID25AToUBL25Converter ().convertToCreditNote (aCII, aErrorList);
+    assertNotNull (aCreditNote);
+    assertTrue (aErrorList.toString (), aErrorList.containsNoError ());
+
+    for (final Element aRoot : new Element [] { UBL25Marshaller.invoice ().getAsDocument (aInvoice).getDocumentElement (),
+                                                UBL25Marshaller.creditNote ()
+                                                               .getAsDocument (aCreditNote)
+                                                               .getDocumentElement () })
+    {
+      // Each BG-23 is below the tax total in its own currency, so BR-CO-14 holds for both
+      assertXPathCount (aRoot, "cac:TaxTotal", 2);
+      assertXPathCount (aRoot, "cac:TaxTotal[cbc:TaxAmount/@currencyID='EUR']/cac:TaxSubtotal", 1);
+      assertXPath (aRoot, "cac:TaxTotal[cbc:TaxAmount/@currencyID='EUR']/cac:TaxSubtotal/cbc:TaxAmount", "20");
+      assertXPathCount (aRoot, "cac:TaxTotal[cbc:TaxAmount/@currencyID='GBP']/cac:TaxSubtotal", 1);
+      assertXPath (aRoot, "cac:TaxTotal[cbc:TaxAmount/@currencyID='GBP']/cac:TaxSubtotal/cbc:TaxAmount", "16");
+      // BT-116-1 follows BT-184
+      assertXPath (aRoot,
+                   "cac:TaxTotal[cbc:TaxAmount/@currencyID='GBP']/cac:TaxSubtotal/cbc:TaxableAmount/@currencyID",
+                   "GBP");
     }
   }
 
