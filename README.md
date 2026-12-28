@@ -145,8 +145,8 @@ v4.0.4 - work in progress
 * Documented that BT-11 and BT-18 in an EN 16931:2017 credit note follow the EN 16931 validation artefacts and not FprCEN/TS 16931-3-2:2019
 * Added the new class `CEn16931Cii2UblVersion`, read from `en16931-cii2ubl-version.properties`.
   `CIIToUBLVersion` is deprecated for removal and forwards to it
-* `EUBLCreationMode` now implements `IHasID <String>`.
-  The `--mode` option of the CLI is resolved via that ID, so the accepted values stay unchanged
+* `EUBLCreationMode` now implements `IHasID <String>` with the lowercase IDs `automatic`, `invoice` and `credit_note`.
+  The `--mode` option of the CLI is resolved via that ID, ignoring the case, so the previously accepted values still work
 * All converters, the dispatcher and the CLI class are now annotated with `@NotThreadSafe`
 * The build now runs the forbidden-apis check with the `ph-forbidden-apis` signatures
 

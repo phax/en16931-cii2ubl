@@ -53,7 +53,7 @@ com.helger.en16931.cii2ubl                         edition independent
   AbstractCIIToUBLConverterBase<IMPLTYPE>          config API, error helpers, date parsing,
                                                    swapQuantityAndPriceIfNeeded
   CIIToUBLDispatcher                               parse -> detect -> route
-  EUBLCreationMode                                 enum: AUTOMATIC, INVOICE, CREDIT_NOTE (IHasID - the
+  EUBLCreationMode                                 enum: AUTOMATIC, INVOICE, CREDIT_NOTE (IHasID with lowercase IDs - the
                                                    CLI --mode value is the ID, not the constant name)
   CEn16931Cii2UblVersion                           version constants from en16931-cii2ubl-version.properties
                                                    (CIIToUBLVersion is its deprecated predecessor)

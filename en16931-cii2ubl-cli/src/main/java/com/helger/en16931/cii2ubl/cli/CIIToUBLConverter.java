@@ -119,7 +119,7 @@ public class CIIToUBLConverter implements Callable <Integer>
 
   @Option (names = "--mode",
            paramLabel = "mode",
-           defaultValue = "AUTOMATIC",
+           defaultValue = "automatic",
            converter = CreationModeConverter.class,
            completionCandidates = CreationModeCandidates.class,
            description = "Allowed values: ${COMPLETION-CANDIDATES} (default: '${DEFAULT-VALUE}')")

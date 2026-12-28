@@ -33,11 +33,11 @@ import com.helger.base.lang.EnumHelper;
 public enum EUBLCreationMode implements IHasID <String>
 {
   /** Automatic determination */
-  AUTOMATIC ("AUTOMATIC"),
+  AUTOMATIC ("automatic"),
   /** Force to use Invoice */
-  INVOICE ("INVOICE"),
+  INVOICE ("invoice"),
   /** Force to use CreditNote */
-  CREDIT_NOTE ("CREDIT_NOTE");
+  CREDIT_NOTE ("credit_note");
 
   private final String m_sID;
 
