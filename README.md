@@ -136,6 +136,7 @@ v4.0.4 - work in progress
 * The parent POM now imports the new BOMs of ph-commons, ph-ubl and ph-cii instead of their parent POMs
 * The parent POM now imports the BOM of the JAXB runtime (`org.glassfish.jaxb:jaxb-bom`)
 * `CIIToUBLVersion` now reads the version via `BuildVersionInfo` from ph-commons 12.9.2
+* Fixed BT-11 (Project reference) of an EN 16931:2017 credit note being written without `cbc:DocumentTypeCode` `50`, so that it could not be told apart from a supporting document (BT-122)
 
 v4.0.3 - 2026-10-21
 * A missing BG-18 (payment card information) for BT-81 `48` (payment card) is no longer a conversion error but only a warning.
