@@ -44,6 +44,7 @@ import com.helger.phive.api.validity.IValidityDeterminator;
 import com.helger.phive.xml.source.ValidationSourceXML;
 import com.helger.ubl21.UBL21Marshaller;
 
+import oasis.names.specification.ubl.schema.xsd.commonaggregatecomponents_21.DocumentReferenceType;
 import oasis.names.specification.ubl.schema.xsd.commonaggregatecomponents_21.PaymentMeansType;
 import oasis.names.specification.ubl.schema.xsd.creditnote_21.CreditNoteType;
 import oasis.names.specification.ubl.schema.xsd.invoice_21.InvoiceType;
@@ -52,6 +53,8 @@ import un.unece.uncefact.data.standard.reusableaggregatebusinessinformationentit
 import un.unece.uncefact.data.standard.reusableaggregatebusinessinformationentity._100.HeaderTradeAgreementType;
 import un.unece.uncefact.data.standard.reusableaggregatebusinessinformationentity._100.HeaderTradeDeliveryType;
 import un.unece.uncefact.data.standard.reusableaggregatebusinessinformationentity._100.HeaderTradeSettlementType;
+import un.unece.uncefact.data.standard.reusableaggregatebusinessinformationentity._100.ProcuringProjectType;
+import un.unece.uncefact.data.standard.reusableaggregatebusinessinformationentity._100.ReferencedDocumentType;
 import un.unece.uncefact.data.standard.reusableaggregatebusinessinformationentity._100.SupplyChainTradeTransactionType;
 import un.unece.uncefact.data.standard.unqualifieddatatype._100.IDType;
 
@@ -181,5 +184,52 @@ public final class CIID16BToUBL21ConverterTest
     aPM = aUBL.getPaymentMeansAtIndex (0);
     assertEquals ("1", aPM.getPaymentMeansCodeValue ());
     assertNull (aPM.getPayeeFinancialAccount ());
+  }
+
+  @Test
+  public void testProjectReferenceInCreditNote ()
+  {
+    final CrossIndustryInvoiceType aCII = new CIID16BCrossIndustryInvoiceTypeMarshaller ().read (new File ("src/test/resources/external/cii/CII_example1-CreditNote.xml"));
+    assertNotNull (aCII);
+    final HeaderTradeAgreementType aCIIAgreement = aCII.getSupplyChainTradeTransaction ()
+                                                       .getApplicableHeaderTradeAgreement ();
+
+    // BT-11
+    final ProcuringProjectType aProject = new ProcuringProjectType ();
+    aProject.setID ("PROJECT-7");
+    aProject.setName ("Project reference");
+    aCIIAgreement.setSpecifiedProcuringProject (aProject);
+
+    // BT-122
+    final ReferencedDocumentType aSupportingDoc = new ReferencedDocumentType ();
+    aSupportingDoc.setIssuerAssignedID ("TIMESHEET-1");
+    aSupportingDoc.setTypeCode ("916");
+    aCIIAgreement.addAdditionalReferencedDocument (aSupportingDoc);
+
+    final ErrorList aErrorList = new ErrorList ();
+    final CreditNoteType aUBL = new CIID16BToUBL21Converter ().convertToCreditNote (aCII, aErrorList);
+    assertNotNull (aUBL);
+    assertTrue (aErrorList.toString (), aErrorList.containsNoError ());
+
+    // UBL 2.1 has no cac:ProjectReference in the CreditNote - only the code "50" tells BT-11 apart
+    // from BT-122
+    assertEquals (2, aUBL.getAdditionalDocumentReferenceCount ());
+    for (final DocumentReferenceType aDocRef : aUBL.getAdditionalDocumentReference ())
+      if ("PROJECT-7".equals (aDocRef.getIDValue ()))
+        assertEquals ("50", aDocRef.getDocumentTypeCodeValue ());
+      else
+      {
+        assertEquals ("TIMESHEET-1", aDocRef.getIDValue ());
+        assertNull (aDocRef.getDocumentTypeCode ());
+      }
+
+    // Must be valid according to the EN 16931 validation rules (UBL-SR-43)
+    final ValidationResultList aResultList = ValidationExecutionManager.executeValidation (IValidityDeterminator.createDefault (),
+                                                                                           MockSettings.VES_REGISTRY.getOfID (MockSettings.VID_CREDIT_NOTE),
+                                                                                           ValidationSourceXML.create (null,
+                                                                                                                       UBL21Marshaller.creditNote ()
+                                                                                                                                      .getAsDocument (aUBL)));
+    for (final ValidationResult aResult : aResultList)
+      assertTrue ("Errors: " + aResult.getErrorList ().toString (), aResult.getErrorList ().isEmpty ());
   }
 }
