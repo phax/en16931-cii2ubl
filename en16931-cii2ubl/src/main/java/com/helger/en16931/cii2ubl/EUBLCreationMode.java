@@ -17,18 +17,58 @@
  */
 package com.helger.en16931.cii2ubl;
 
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
+import com.helger.annotation.Nonempty;
+import com.helger.base.id.IHasID;
+import com.helger.base.lang.EnumHelper;
+
 /**
  * UBL file type creation mode.
  *
  * @author Philip Helger
  * @since 1.1.5
  */
-public enum EUBLCreationMode
+public enum EUBLCreationMode implements IHasID <String>
 {
   /** Automatic determination */
-  AUTOMATIC,
+  AUTOMATIC ("AUTOMATIC"),
   /** Force to use Invoice */
-  INVOICE,
+  INVOICE ("INVOICE"),
   /** Force to use CreditNote */
-  CREDIT_NOTE;
+  CREDIT_NOTE ("CREDIT_NOTE");
+
+  private final String m_sID;
+
+  EUBLCreationMode (@NonNull @Nonempty final String sID)
+  {
+    m_sID = sID;
+  }
+
+  /**
+   * @return The stable ID of this mode, as used e.g. on the command line. Neither
+   *         <code>null</code> nor empty.
+   * @since 4.0.4
+   */
+  @NonNull
+  @Nonempty
+  public String getID ()
+  {
+    return m_sID;
+  }
+
+  /**
+   * Find the creation mode with the provided ID, ignoring the case.
+   *
+   * @param sID
+   *        The ID to search. May be <code>null</code>.
+   * @return <code>null</code> if no such creation mode exists.
+   * @since 4.0.4
+   */
+  @Nullable
+  public static EUBLCreationMode getFromIDCaseInsensitiveOrNull (@Nullable final String sID)
+  {
+    return EnumHelper.getFromIDCaseInsensitiveOrNull (EUBLCreationMode.class, sID);
+  }
 }

@@ -23,20 +23,20 @@ import static org.junit.Assert.assertNotEquals;
 import org.junit.Test;
 
 /**
- * Test class for class {@link CIIToUBLVersion}
+ * Test class for class {@link CEn16931Cii2UblVersion}
  *
  * @author Philip Helger
  */
-public final class CIIToUBLVersionTest
+public final class CEn16931Cii2UblVersionTest
 {
   @Test
   public void testBasic ()
   {
-    assertNotEquals ("undefined", CIIToUBLVersion.BUILD_VERSION);
-    assertNotEquals ("undefined", CIIToUBLVersion.BUILD_TIMESTAMP);
+    assertNotEquals ("undefined", CEn16931Cii2UblVersion.BUILD_VERSION);
+    assertNotEquals ("undefined", CEn16931Cii2UblVersion.BUILD_TIMESTAMP);
 
     // Check variable resolution
-    assertFalse (CIIToUBLVersion.BUILD_VERSION.contains ("${"));
-    assertFalse (CIIToUBLVersion.BUILD_TIMESTAMP.contains ("${"));
+    assertFalse (CEn16931Cii2UblVersion.BUILD_VERSION.contains ("${"));
+    assertFalse (CEn16931Cii2UblVersion.BUILD_TIMESTAMP.contains ("${"));
   }
 }

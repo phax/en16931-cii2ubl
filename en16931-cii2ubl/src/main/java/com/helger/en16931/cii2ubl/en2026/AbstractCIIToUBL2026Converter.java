@@ -24,6 +24,7 @@ import java.time.LocalDate;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.base.state.ETriState;
 import com.helger.base.string.StringHelper;
 import com.helger.cii.d25a.CIID25ACrossIndustryInvoiceTypeMarshaller;
@@ -57,6 +58,7 @@ import un.unece.uncefact.data.standard.cii.d25a.udt.TextType;
  *        The implementation type
  * @since 4.0.0
  */
+@NotThreadSafe
 public abstract class AbstractCIIToUBL2026Converter <IMPLTYPE extends AbstractCIIToUBL2026Converter <IMPLTYPE>> extends
                                                     AbstractCIIToUBLConverterBase <IMPLTYPE>
 {

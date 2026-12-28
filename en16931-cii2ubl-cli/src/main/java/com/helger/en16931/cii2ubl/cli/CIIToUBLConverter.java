@@ -35,6 +35,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.base.state.ESuccess;
 import com.helger.collection.commons.CommonsArrayList;
 import com.helger.collection.commons.ICommonsList;
@@ -43,8 +44,8 @@ import com.helger.diagnostics.error.list.ErrorList;
 import com.helger.base.string.StringHelper;
 import com.helger.en16931.basics.EEN16931Edition;
 import com.helger.en16931.cii2ubl.AbstractCIIToUBLConverterBase;
+import com.helger.en16931.cii2ubl.CEn16931Cii2UblVersion;
 import com.helger.en16931.cii2ubl.CIIToUBLDispatcher;
-import com.helger.en16931.cii2ubl.CIIToUBLVersion;
 import com.helger.en16931.cii2ubl.EUBLCreationMode;
 import com.helger.io.file.FileSystemIterator;
 import com.helger.io.file.FileSystemRecursiveIterator;
@@ -54,14 +55,17 @@ import com.helger.ubl25.UBL25Marshaller;
 
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
+import picocli.CommandLine.ITypeConverter;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
+import picocli.CommandLine.TypeConversionException;
 
 /**
  * Main command line client
  *
  * @author Philip Helger
  */
+@NotThreadSafe
 @Command (description = "CII to UBL Converter for EN 16931 invoices",
           name = "CIItoUBLConverter",
           mixinStandardHelpOptions = true,
@@ -69,6 +73,36 @@ import picocli.CommandLine.Parameters;
 public class CIIToUBLConverter implements Callable <Integer>
 {
   private static final Logger LOGGER = LoggerFactory.getLogger (CIIToUBLConverter.class);
+
+  /**
+   * Resolves the value of the "--mode" option via the ID of {@link EUBLCreationMode}, so that
+   * renaming an enum constant does not change the command line.
+   */
+  public static final class CreationModeConverter implements ITypeConverter <EUBLCreationMode>
+  {
+    public EUBLCreationMode convert (final String sValue)
+    {
+      final EUBLCreationMode eMode = EUBLCreationMode.getFromIDCaseInsensitiveOrNull (sValue);
+      if (eMode == null)
+        throw new TypeConversionException ("Invalid creation mode '" +
+                                           sValue +
+                                           "' - allowed values are " +
+                                           new CreationModeCandidates ());
+      return eMode;
+    }
+  }
+
+  /**
+   * The IDs of all {@link EUBLCreationMode} values, for the help text of the "--mode" option.
+   */
+  public static final class CreationModeCandidates extends CommonsArrayList <String>
+  {
+    public CreationModeCandidates ()
+    {
+      for (final EUBLCreationMode eMode : EUBLCreationMode.values ())
+        add (eMode.getID ());
+    }
+  }
 
   @Option (names = "--en-version",
            paramLabel = "edition",
@@ -86,6 +120,8 @@ public class CIIToUBLConverter implements Callable <Integer>
   @Option (names = "--mode",
            paramLabel = "mode",
            defaultValue = "AUTOMATIC",
+           converter = CreationModeConverter.class,
+           completionCandidates = CreationModeCandidates.class,
            description = "Allowed values: ${COMPLETION-CANDIDATES} (default: '${DEFAULT-VALUE}')")
   private EUBLCreationMode m_eMode;
 
@@ -411,9 +447,9 @@ public class CIIToUBLConverter implements Callable <Integer>
   public static void main (final String [] aArgs)
   {
     LOGGER.info ("CII to UBL Converter v" +
-                 CIIToUBLVersion.BUILD_VERSION +
+                 CEn16931Cii2UblVersion.BUILD_VERSION +
                  " (build " +
-                 CIIToUBLVersion.BUILD_TIMESTAMP +
+                 CEn16931Cii2UblVersion.BUILD_TIMESTAMP +
                  ")");
 
     final CommandLine cmd = new CommandLine (new CIIToUBLConverter ());

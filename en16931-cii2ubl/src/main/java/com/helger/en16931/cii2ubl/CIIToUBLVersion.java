@@ -18,29 +18,22 @@
 package com.helger.en16931.cii2ubl;
 
 import com.helger.annotation.concurrent.Immutable;
-import com.helger.base.version.BuildVersionInfo;
 
 /**
  * Contains application wide constants.
  *
  * @author Philip Helger
  * @since 1.3.0
+ * @deprecated Since 4.0.4 - use {@link CEn16931Cii2UblVersion} instead.
  */
 @Immutable
+@Deprecated (forRemoval = true, since = "4.0.4")
 public final class CIIToUBLVersion
 {
   /** Current version - from properties file */
-  public static final String BUILD_VERSION;
+  public static final String BUILD_VERSION = CEn16931Cii2UblVersion.BUILD_VERSION;
   /** Build timestamp - from properties file */
-  public static final String BUILD_TIMESTAMP;
-
-  static
-  {
-    final BuildVersionInfo aInfo = BuildVersionInfo.readFromClassPath (CIIToUBLVersion.class,
-                                                                       "cii2ubl-version.properties");
-    BUILD_VERSION = aInfo.getVersion ();
-    BUILD_TIMESTAMP = aInfo.getTimestamp ();
-  }
+  public static final String BUILD_TIMESTAMP = CEn16931Cii2UblVersion.BUILD_TIMESTAMP;
 
   private CIIToUBLVersion ()
   {}

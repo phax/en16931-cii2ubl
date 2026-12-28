@@ -25,6 +25,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.base.enforce.ValueEnforcer;
 import com.helger.diagnostics.error.list.ErrorList;
 import com.helger.en16931.basics.EEN16931Edition;
@@ -40,6 +41,7 @@ import com.helger.en16931.cii2ubl.en2026.CIID25AToUBL25Converter;
  * @author Philip Helger
  * @since 4.0.0
  */
+@NotThreadSafe
 public class CIIToUBLDispatcher extends AbstractCIIToUBLConverterBase <CIIToUBLDispatcher>
 {
   private static final Logger LOGGER = LoggerFactory.getLogger (CIIToUBLDispatcher.class);

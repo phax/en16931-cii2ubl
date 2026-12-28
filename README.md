@@ -143,6 +143,12 @@ v4.0.4 - work in progress
   A missing BG-18 for these codes now gives a warning, as for `48`
 * EN 16931:2026: a VAT breakdown (BG-23) repeated in the VAT accounting currency (BT-184 = BT-6) is now added to the tax total in that currency (BT-111) and no longer to BT-110, and its taxable amount (BT-116) now gets the currency of BT-184
 * Documented that BT-11 and BT-18 in an EN 16931:2017 credit note follow the EN 16931 validation artefacts and not FprCEN/TS 16931-3-2:2019
+* Added the new class `CEn16931Cii2UblVersion`, read from `en16931-cii2ubl-version.properties`.
+  `CIIToUBLVersion` is deprecated for removal and forwards to it
+* `EUBLCreationMode` now implements `IHasID <String>`.
+  The `--mode` option of the CLI is resolved via that ID, so the accepted values stay unchanged
+* All converters, the dispatcher and the CLI class are now annotated with `@NotThreadSafe`
+* The build now runs the forbidden-apis check with the `ph-forbidden-apis` signatures
 
 v4.0.3 - 2026-10-21
 * A missing BG-18 (payment card information) for BT-81 `48` (payment card) is no longer a conversion error but only a warning.

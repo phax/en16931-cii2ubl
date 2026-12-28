@@ -26,6 +26,7 @@ import java.util.function.Consumer;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.base.enforce.ValueEnforcer;
 import com.helger.base.equals.EqualsHelper;
 import com.helger.base.numeric.BigHelper;
@@ -60,6 +61,7 @@ import un.unece.uncefact.data.standard.cii.d25a.udt.TextType;
  *
  * @author Philip Helger
  */
+@NotThreadSafe
 public class CIID25AToUBL25Converter extends AbstractCIIToUBL2026Converter <CIID25AToUBL25Converter>
 {
   /** cbc:UBLVersionID - the UBL version this EN 16931 edition prescribes */

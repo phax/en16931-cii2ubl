@@ -28,6 +28,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.base.enforce.ValueEnforcer;
 import com.helger.base.numeric.BigHelper;
 import com.helger.base.state.ETriState;
@@ -53,6 +54,7 @@ import com.helger.en16931.basics.codelist.EN16931CodeLists;
  *        The implementation type
  * @since 4.0.0
  */
+@NotThreadSafe
 public abstract class AbstractCIIToUBLConverterBase <IMPLTYPE extends AbstractCIIToUBLConverterBase <IMPLTYPE>>
                                                     implements
                                                     IGenericImplTrait <IMPLTYPE>
