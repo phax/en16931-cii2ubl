@@ -61,6 +61,9 @@ public class CIID16BToUBL21Converter extends AbstractCIIToUBL2017Converter <CIID
   /** cbc:UBLVersionID - the UBL version this EN 16931 edition prescribes */
   private static final String UBL_VERSION = EEN16931Edition.EN2017.getUBLSyntaxVersion ();
 
+  /** BT-11 - the cbc:DocumentTypeCode of a project reference in a UBL 2.1 CreditNote */
+  private static final String PROJECT_REFERENCE_DOCUMENT_TYPE_CODE = "50";
+
   public CIID16BToUBL21Converter ()
   {}
 
@@ -1856,8 +1859,8 @@ public class CIID16BToUBL21Converter extends AbstractCIIToUBL2017Converter <CIID
 
     // BT-11 Project reference
     // UBL 2.1 CreditNote lacks ProjectReference, so map to
-    // AdditionalDocumentReference without a DocumentType discriminator.
-    // BT-18 uses DocumentType="ATS" in CreditNote, so no clash.
+    // AdditionalDocumentReference with DocumentTypeCode "50" (see UBL-SR-43).
+    // Without the code it would be a supporting document (BT-122).
     {
       final ProcuringProjectType aSpecifiedProcuring = aHeaderAgreement.getSpecifiedProcuringProject ();
       if (aSpecifiedProcuring != null)
@@ -1867,6 +1870,7 @@ public class CIID16BToUBL21Converter extends AbstractCIIToUBL2017Converter <CIID
         {
           final DocumentReferenceType aUBLDocRef = new DocumentReferenceType ();
           aUBLDocRef.setID (sID);
+          aUBLDocRef.setDocumentTypeCode (PROJECT_REFERENCE_DOCUMENT_TYPE_CODE);
           aUBLCreditNote.addAdditionalDocumentReference (aUBLDocRef);
         }
       }
